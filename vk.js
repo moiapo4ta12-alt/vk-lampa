@@ -3,7 +3,7 @@
 
     var SERVER_URL = 'https://vk-lampa.onrender.com';
 
-    function openVkInput(title) {
+    function openVkInput() {
         Lampa.Input.edit({
             title: 'Ссылка на видео VK',
             value: '',
@@ -17,7 +17,7 @@
                 if (data && data.url) {
                     Lampa.Player.play({
                         url: data.url,
-                        title: data.title || title || 'VK Видео'
+                        title: data.title || 'VK Видео'
                     });
                 } else {
                     Lampa.Noty.show((data && data.error) ? data.error : 'Не удалось получить ссылку');
@@ -28,58 +28,33 @@
         });
     }
 
-    function startPlugin() {
-        window.plugin_vk_ready = true;
+    function addFloatingButton() {
+        if (document.getElementById('vk-floating-btn')) return;
 
-        // 1. Добавляем кнопку прямо на карточку (для ТВ-темы и десктопа)
-        Lampa.Listener.follow('full', function (e) {
-            if (e.type == 'complite') {
-                var render = e.object.activity.render();
-                if (render.find('.view--vk').length) return;
+        var btn = document.createElement('div');
+        btn.id = 'vk-floating-btn';
+        btn.innerText = 'VK';
+        btn.style.cssText = 'position:fixed;right:16px;bottom:84px;z-index:99999;background:#0077ff;color:#fff;font-weight:700;font-size:14px;padding:10px 14px;border-radius:24px;box-shadow:0 4px 12px rgba(0,0,0,0.45);cursor:pointer;user-select:none;';
 
-                var title = (e.data && e.data.movie) ? (e.data.movie.title || e.data.movie.name || '') : '';
-                var btn = $('<div class="full-start__button selector view--vk"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"/></svg><span>VK Видео</span></div>');
-
-                btn.on('hover:enter click', function () {
-                    openVkInput(title);
-                });
-
-                var container = render.find('.full-start-new__buttons, .full-start__buttons').first();
-                if (container.length) container.append(btn);
-            }
+        btn.addEventListener('click', function () {
+            openVkInput();
         });
 
-        // 2. Регистрируем пункт в меню «Источник» (для мобильного интерфейса)
-        Lampa.Component.add('vk_video', function (object) {
-            this.create = function () {
-                var title = (object.movie) ? (object.movie.title || object.movie.name || '') : '';
-                openVkInput(title);
-            };
-            this.start = function () {
-                Lampa.Activity.backward();
-            };
-            this.render = function () {
-                return $('<div></div>');
-            };
-            this.destroy = function () {};
-        });
-
-        Lampa.Listener.follow('full', function (e) {
-            if (e.type == 'complite') {
-                var buttons = e.object.activity.render().find('.button--play');
-                if (buttons.length && !e.object.activity.render().find('.vk-source-hook').length) {
-                    buttons.addClass('vk-source-hook');
-                }
-            }
-        });
+        document.body.appendChild(btn);
+        Lampa.Noty.show('Плагин VK загружен');
     }
 
-    if (!window.plugin_vk_ready) {
-        if (window.appready) startPlugin();
-        else {
-            Lampa.Listener.follow('app', function (e) {
-                if (e.type == 'ready') startPlugin();
-            });
-        }
+    function startPlugin() {
+        if (window.plugin_vk_ready) return;
+        window.plugin_vk_ready = true;
+        addFloatingButton();
+    }
+
+    if (window.appready) startPlugin();
+    else {
+        Lampa.Listener.follow('app', function (e) {
+            if (e.type == 'ready') startPlugin();
+        });
+        setTimeout(startPlugin, 3000);
     }
 })();
