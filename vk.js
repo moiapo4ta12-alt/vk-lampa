@@ -1,5 +1,6 @@
 (function () {
     'use strict';
+
     var SERVER_URL = 'https://vk-lampa.onrender.com';
 
     function openVkInput(title) {
@@ -29,6 +30,8 @@
 
     function startPlugin() {
         window.plugin_vk_ready = true;
+
+        // 1. Добавляем кнопку прямо на карточку (для ТВ-темы и десктопа)
         Lampa.Listener.follow('full', function (e) {
             if (e.type == 'complite') {
                 var render = e.object.activity.render();
@@ -42,10 +45,30 @@
                 });
 
                 var container = render.find('.full-start-new__buttons, .full-start__buttons').first();
-                if (container.length) {
-                    container.append(btn);
-                } else {
-                    render.find('.full-start__right, .full-start__left').first().append(btn);
+                if (container.length) container.append(btn);
+            }
+        });
+
+        // 2. Регистрируем пункт в меню «Источник» (для мобильного интерфейса)
+        Lampa.Component.add('vk_video', function (object) {
+            this.create = function () {
+                var title = (object.movie) ? (object.movie.title || object.movie.name || '') : '';
+                openVkInput(title);
+            };
+            this.start = function () {
+                Lampa.Activity.backward();
+            };
+            this.render = function () {
+                return $('<div></div>');
+            };
+            this.destroy = function () {};
+        });
+
+        Lampa.Listener.follow('full', function (e) {
+            if (e.type == 'complite') {
+                var buttons = e.object.activity.render().find('.button--play');
+                if (buttons.length && !e.object.activity.render().find('.vk-source-hook').length) {
+                    buttons.addClass('vk-source-hook');
                 }
             }
         });
@@ -53,6 +76,10 @@
 
     if (!window.plugin_vk_ready) {
         if (window.appready) startPlugin();
-        else Lampa.Listener.follow('app', function (e) { if (e.type == 'ready') startPlugin(); });
+        else {
+            Lampa.Listener.follow('app', function (e) {
+                if (e.type == 'ready') startPlugin();
+            });
+        }
     }
 })();
